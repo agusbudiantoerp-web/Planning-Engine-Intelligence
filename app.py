@@ -149,6 +149,7 @@ if page == PAGES[0]:
         relationship_count = len(demo_links)
     except Exception:
         demo_tasks, demo_links = pe.sample_project()
+        demo_cpm = pd.DataFrame()
         project_days, critical_count = 0, 0
         activity_count, relationship_count = len(demo_tasks), len(demo_links)
 
