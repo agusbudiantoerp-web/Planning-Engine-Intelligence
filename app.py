@@ -290,3 +290,13 @@ else:
     tol = st.slider("Toleransi (%)", 0.1, 5.0, 1.0) / 100
     st.dataframe(pe.verify_numbers(dict(zip(d["item"], d["klaim_AI"])), dict(zip(d["item"], d["hitung_engine"])), tol), hide_index=True, use_container_width=True)
     st.markdown("**Daftar periksa:** jumlah baris cocok · total cocok · tanggal logis · kode WBS valid · asumsi tertulis · sumber dokumen dikutip.")
+
+# ------------------------------------------------------------ Footer global
+st.markdown("""
+<div style="margin-top:2.4rem;padding-top:1rem;border-top:1px solid #e1e8ef;
+            display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;
+            color:#718196;font-size:.76rem">
+  <span><strong style="color:#29445e">PLANNING ENGINE INTELLIGENCE</strong> · Project Controls Workspace</span>
+  <span>Planning · Scheduling · Cost Control · Decision Support</span>
+</div>
+""", unsafe_allow_html=True)
