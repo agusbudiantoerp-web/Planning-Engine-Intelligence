@@ -204,7 +204,24 @@ if page == PAGES[0]:
     st.markdown("### Learning roadmap · 16 weeks")
     roadmap_rows = []
     for module in C.MODULES:
-        first, last = [int(x) for x in module["minggu"].split("-")]
+        # Terima rentang seperti "1-4" maupun minggu tunggal seperti "16".
+        # Normalisasi en dash/em dash agar format data tetap fleksibel.
+        raw_week = str(module.get("minggu", "")).strip()
+        normalized_week = raw_week.replace("–", "-").replace("—", "-")
+        week_parts = [part.strip() for part in normalized_week.split("-") if part.strip()]
+        if len(week_parts) == 1:
+            first = last = int(week_parts[0])
+        elif len(week_parts) == 2:
+            first, last = (int(part) for part in week_parts)
+        else:
+            raise ValueError(
+                f"Format minggu tidak valid untuk modul {module.get('id', '?')}: {raw_week!r}. "
+                "Gunakan angka tunggal (contoh: '16') atau rentang (contoh: '1-4')."
+            )
+        if first < 1 or last < first:
+            raise ValueError(
+                f"Rentang minggu tidak valid untuk modul {module.get('id', '?')}: {raw_week!r}."
+            )
         roadmap_rows.append({"Modul": module["id"], "Topik": module["judul"], "Mulai": first, "Selesai": last})
     roadmap = pd.DataFrame(roadmap_rows)
     fig = px.timeline(roadmap, x_start="Mulai", x_end=roadmap["Selesai"] + 1, y="Topik", color="Modul",
