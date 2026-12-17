@@ -119,7 +119,9 @@ st.sidebar.markdown(
     '</div>',
     unsafe_allow_html=True,
 )
-page = st.sidebar.radio("NAVIGASI", PAGES)
+if "pei_page_jump" in st.session_state:
+    st.session_state["pei_nav"] = st.session_state.pop("pei_page_jump")
+page = st.sidebar.radio("NAVIGASI", PAGES, key="pei_nav")
 st.sidebar.markdown("---")
 st.sidebar.caption(f"Developed for {C.AUTHOR}")
 st.sidebar.caption("Planning · Scheduling · Cost Control")
@@ -134,17 +136,90 @@ st.markdown(
 
 # ------------------------------------------------------------ Beranda
 if page == PAGES[0]:
-    st.title("📐 Planning AI Studio")
-    st.caption("Dari brosur Batch 220 Section B → roadmap, materi, tutorial, dan engine planning yang bisa dijalankan.")
-    b = C.BROCHURE; st.subheader(b["judul"]); st.write("**Core:** " + b["core"])
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("##### Value stack")
+    st.title("Executive Project Controls Dashboard")
+    st.caption("Ringkasan kapabilitas Planning Engine Intelligence dan akses cepat ke seluruh workspace.")
+
+    # Portfolio-level indicators are calculated from the bundled sample schedule.
+    try:
+        demo_tasks, demo_links = pe.sample_project()
+        demo_cpm = pe.cpm(demo_tasks, demo_links)
+        project_days = float(demo_cpm["EF"].max()) if not demo_cpm.empty else 0
+        critical_count = int(demo_cpm["critical"].sum()) if not demo_cpm.empty else 0
+        activity_count = len(demo_tasks)
+        relationship_count = len(demo_links)
+    except Exception:
+        demo_tasks, demo_links = pe.sample_project()
+        project_days, critical_count = 0, 0
+        activity_count, relationship_count = len(demo_tasks), len(demo_links)
+
+    k = st.columns(4)
+    k[0].metric("Learning modules", f"{len(C.MODULES)}")
+    k[1].metric("Program duration", "16 minggu")
+    k[2].metric("Sample activities", f"{activity_count:,}")
+    k[3].metric("Sample critical activities", f"{critical_count:,}")
+
+    st.markdown("### Project controls at a glance")
+    left, right = st.columns([1.25, 1])
+    with left:
+        st.markdown("**Integrated planning workflow**")
+        stages = pd.DataFrame({
+            "Tahap": ["Scope & WBS", "Schedule", "Cost & EVM", "Contract intelligence", "Recovery", "Progress reporting"],
+            "Kapabilitas": ["BOQ → WBS", "CPM · DCMA · XER", "S-Curve · SPI · CPI", "Contract RAG", "Crashing · Fast-tracking", "Lookahead · Tracker"],
+            "Workspace": ["BOQ -> WBS", "Jadwal CPM & DCMA", "EVM & S-Curve", "Kontrak RAG", "Recovery Schedule", "Tracker (Plexxel-style)"],
+        })
+        st.dataframe(stages, hide_index=True, use_container_width=True)
+    with right:
+        st.markdown("**Sample schedule diagnostics**")
+        m1, m2 = st.columns(2)
+        m1.metric("Relationships", f"{relationship_count:,}")
+        m2.metric("Calculated duration", f"{project_days:.0f} hari kerja")
+        if not demo_cpm.empty:
+            st.progress(min(critical_count / max(activity_count, 1), 1.0), text=f"Proporsi aktivitas kritis pada data contoh: {critical_count}/{activity_count}")
+        st.caption("Angka di atas berasal dari data demonstrasi bawaan, bukan data proyek pengguna.")
+
+    st.markdown("### Workspace quick access")
+    descriptions = {
+        "Jadwal CPM & DCMA": "Hitung jalur kritis, float, tanggal dan pemeriksaan kualitas jadwal.",
+        "EVM & S-Curve": "Pantau PV, EV, AC, SPI, CPI, estimasi biaya dan kurva-S.",
+        "BOQ -> WBS": "Petakan item BOQ ke struktur WBS dan rekonsiliasi nilai.",
+        "Kontrak RAG": "Cari klausul kontrak dan tampilkan potongan sumber yang relevan.",
+        "XER & Lookahead": "Impor XER dan susun daftar kerja beberapa minggu ke depan.",
+        "Recovery Schedule": "Evaluasi crashing dan usulan fast-tracking dengan persetujuan manusia.",
+        "Tracker (Plexxel-style)": "Bandingkan progres rencana dan aktual serta ekspor data.",
+        "Materi & Tutorial": "Pelajari teori, rumus, tutorial dan engine terkait.",
+    }
+    quick_pages = ["Jadwal CPM & DCMA", "EVM & S-Curve", "BOQ -> WBS", "Kontrak RAG",
+                   "XER & Lookahead", "Recovery Schedule", "Tracker (Plexxel-style)", "Materi & Tutorial"]
+    for offset in range(0, len(quick_pages), 4):
+        cols = st.columns(4)
+        for col, target_page in zip(cols, quick_pages[offset:offset + 4]):
+            with col:
+                st.markdown(f"**{target_page}**")
+                st.caption(descriptions[target_page])
+                if st.button("Buka workspace", key="jump_" + target_page, use_container_width=True):
+                    st.session_state["pei_page_jump"] = target_page
+                    st.rerun()
+
+    st.markdown("### Learning roadmap · 16 weeks")
+    roadmap_rows = []
+    for module in C.MODULES:
+        first, last = [int(x) for x in module["minggu"].split("-")]
+        roadmap_rows.append({"Modul": module["id"], "Topik": module["judul"], "Mulai": first, "Selesai": last})
+    roadmap = pd.DataFrame(roadmap_rows)
+    fig = px.timeline(roadmap, x_start="Mulai", x_end=roadmap["Selesai"] + 1, y="Topik", color="Modul",
+                      hover_data=["Modul", "Mulai", "Selesai"])
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(height=390, xaxis_title="Minggu program", yaxis_title="", showlegend=False,
+                      margin=dict(l=10, r=10, t=25, b=10))
+    st.plotly_chart(fig, use_container_width=True)
+
+    with st.expander("Tentang program dan catatan penggunaan"):
+        b = C.BROCHURE
+        st.markdown(f"**{b['core']}**")
+        st.write(b["judul"])
         st.dataframe(pd.DataFrame(b["bonus"], columns=["Item", "Isi", "Manfaat"]), hide_index=True, use_container_width=True)
-    with c2:
-        st.markdown("##### Smart AI-based training")
-        st.dataframe(pd.DataFrame(b["ai_topik"], columns=["Topik", "Arti"]), hide_index=True, use_container_width=True)
-    for n in b["catatan"]: st.info(n)
+        for note in b["catatan"]:
+            st.info(note)
 
 # ------------------------------------------------------------ Roadmap
 elif page == PAGES[1]:
