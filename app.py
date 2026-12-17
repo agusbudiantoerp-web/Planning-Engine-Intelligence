@@ -3,8 +3,101 @@
 import io, numpy as np, pandas as pd, streamlit as st, plotly.express as px, plotly.graph_objects as go
 import planning_engine as pe, content as C
 
-st.set_page_config(page_title="Planning AI Studio", page_icon="📐", layout="wide")
-st.markdown("<style>h1,h2,h3{color:#0b2a5b}.stMetric{background:#f4f7fc;border-left:4px solid #f5b301;padding:8px 12px;border-radius:6px}</style>", unsafe_allow_html=True)
+st.set_page_config(
+    page_title="Planning Engine Intelligence",
+    page_icon="📐",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# Global visual system: clean institutional navy, restrained teal and warm accent.
+st.markdown("""
+<style>
+:root {
+  --pei-navy: #10243a;
+  --pei-blue: #183b5b;
+  --pei-teal: #168b88;
+  --pei-gold: #d9a441;
+  --pei-ink: #243447;
+  --pei-muted: #6b7b8d;
+  --pei-line: #e4eaf0;
+  --pei-surface: #ffffff;
+  --pei-canvas: #f4f7fa;
+}
+.stApp { background: var(--pei-canvas); color: var(--pei-ink); }
+[data-testid="stHeader"] { background: rgba(244,247,250,.92); }
+.block-container { max-width: 1480px; padding-top: 1.7rem; padding-bottom: 3rem; }
+h1, h2, h3 { color: var(--pei-navy); letter-spacing: -.025em; }
+h1 { font-weight: 760; font-size: clamp(1.8rem, 3vw, 2.45rem); margin-bottom: .35rem; }
+h2 { font-weight: 700; margin-top: 1.25rem; }
+h3 { font-weight: 680; }
+p, label, .stMarkdown { color: var(--pei-ink); }
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #10243a 0%, #173650 100%);
+  border-right: 1px solid rgba(255,255,255,.08);
+}
+[data-testid="stSidebar"] * { color: #edf4fa; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  padding: .52rem .68rem; border-radius: 8px; margin: .12rem 0;
+  transition: background .15s ease;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: rgba(255,255,255,.10); }
+[data-testid="stSidebar"] [data-testid="stRadio"] [aria-checked="true"] {
+  background: rgba(39,174,165,.20); border-left: 3px solid #43c6bd;
+}
+.pei-brand {
+  padding: 1.15rem 1.25rem; margin: 0 0 1.4rem 0;
+  border-radius: 14px; color: white;
+  background: linear-gradient(110deg, #10243a 0%, #1b4966 72%, #167c7a 100%);
+  box-shadow: 0 8px 24px rgba(16,36,58,.12);
+}
+.pei-brand .eyebrow { color: #b8d8df; font-size: .72rem; font-weight: 750; letter-spacing: .16em; }
+.pei-brand .name { color: #fff; font-size: 1.23rem; font-weight: 800; letter-spacing: .025em; margin-top: .22rem; }
+.pei-brand .sub { color: #d5e4ec; font-size: .86rem; margin-top: .2rem; }
+.pei-rule { height: 3px; width: 54px; background: var(--pei-gold); border-radius: 9px; margin-top: .85rem; }
+.stMetric {
+  background: var(--pei-surface); border: 1px solid var(--pei-line);
+  border-top: 3px solid var(--pei-teal); padding: 1rem 1.05rem;
+  border-radius: 12px; box-shadow: 0 3px 12px rgba(24,49,72,.045);
+}
+[data-testid="stMetricLabel"] { color: var(--pei-muted); font-weight: 650; }
+[data-testid="stMetricValue"] { color: var(--pei-navy); font-weight: 780; }
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+  border: 1px solid var(--pei-line); border-radius: 10px; overflow: hidden;
+  background: white;
+}
+[data-testid="stPlotlyChart"] {
+  background: white; border: 1px solid var(--pei-line); border-radius: 12px;
+  padding: .35rem; box-shadow: 0 3px 12px rgba(24,49,72,.035);
+}
+.stButton > button, .stDownloadButton > button {
+  border-radius: 8px; border: 1px solid #cbd7e1; font-weight: 650;
+  padding: .48rem .9rem; transition: all .15s ease;
+}
+.stButton > button[kind="primary"] {
+  background: var(--pei-teal); border-color: var(--pei-teal); color: white;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+  border-color: var(--pei-teal); color: var(--pei-teal);
+}
+.stTextInput input, .stTextArea textarea, .stNumberInput input,
+.stSelectbox [data-baseweb="select"], .stDateInput input {
+  border-radius: 8px;
+}
+[data-baseweb="tab-list"] { gap: .35rem; border-bottom: 1px solid var(--pei-line); }
+[data-baseweb="tab"] { padding: .65rem .95rem; font-weight: 650; }
+[data-baseweb="tab"][aria-selected="true"] { color: var(--pei-teal); }
+[data-testid="stExpander"] {
+  border: 1px solid var(--pei-line); border-radius: 10px; background: white;
+}
+[data-testid="stAlert"] { border-radius: 10px; }
+hr { border-color: var(--pei-line); }
+@media (max-width: 768px) {
+  .block-container { padding: 1rem .8rem 2rem .8rem; }
+  .pei-brand { padding: 1rem; }
+}
+</style>
+""", unsafe_allow_html=True)
 
 def load_csv(label, key, sample):
     up = st.file_uploader(label, type=["csv"], key=key)
@@ -18,8 +111,26 @@ def get_schedule():
 
 PAGES = ["Beranda & Brosur", "Roadmap", "Materi & Tutorial", "Jadwal CPM & DCMA", "EVM & S-Curve", "BOQ -> WBS",
          "Kontrak RAG", "XER & Lookahead", "Recovery Schedule", "Tracker (Plexxel-style)", "Prompt Library", "Verifikasi AI"]
-page = st.sidebar.radio("Menu", PAGES)
-st.sidebar.caption(f"Dibuat untuk {C.AUTHOR}")
+st.sidebar.markdown(
+    '<div style="padding:.35rem .2rem 1rem">'
+    '<div style="font-size:.7rem;letter-spacing:.16em;font-weight:800;color:#8ec9cc">PLANNING SUITE</div>'
+    '<div style="font-size:1.12rem;font-weight:800;color:#ffffff;margin-top:.15rem">ENGINE INTELLIGENCE</div>'
+    '<div style="font-size:.76rem;color:#c5d5df;margin-top:.2rem">Project Controls · AI-assisted</div>'
+    '</div>',
+    unsafe_allow_html=True,
+)
+page = st.sidebar.radio("NAVIGASI", PAGES)
+st.sidebar.markdown("---")
+st.sidebar.caption(f"Developed for {C.AUTHOR}")
+st.sidebar.caption("Planning · Scheduling · Cost Control")
+st.markdown(
+    '<div class="pei-brand">'
+    '<div class="eyebrow">PROJECT CONTROLS WORKSPACE</div>'
+    '<div class="name">PLANNING ENGINE INTELLIGENCE</div>'
+    '<div class="sub">Integrated planning, schedule analytics and project performance control</div>'
+    '<div class="pei-rule"></div></div>',
+    unsafe_allow_html=True,
+)
 
 # ------------------------------------------------------------ Beranda
 if page == PAGES[0]:
